@@ -466,9 +466,13 @@ pub struct PasswordPolicy {
     pub require_lowercase: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub require_digit: Option<bool>,
-    /// Any character that is not a letter or digit.
+    /// Any character that is not a letter or digit (only `allowed_special_characters`, when set).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub require_special: Option<bool>,
+    /// Optional symbol allow-list, e.g. `"!@#$%^&*-_+=?."`. When set, any character that is not a
+    /// letter, digit, or listed symbol is rejected (`disallowed_character`). `None` allows all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_special_characters: Option<String>,
     /// At least N (1–4) of: uppercase, lowercase, digit, special.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_character_classes: Option<u8>,
@@ -500,8 +504,8 @@ pub struct PasswordPolicyResponse {
 /// One failed password rule, from the `violations` array of a 400 response.
 ///
 /// Known codes: `password_too_short`, `password_too_long`, `missing_uppercase`,
-/// `missing_lowercase`, `missing_digit`, `missing_special`, `insufficient_character_classes`,
-/// `common_password`, `contains_user_info`.
+/// `missing_lowercase`, `missing_digit`, `missing_special`, `disallowed_character`,
+/// `insufficient_character_classes`, `common_password`, `contains_user_info`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PasswordPolicyViolation {
     pub code: String,

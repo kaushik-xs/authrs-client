@@ -227,7 +227,9 @@ async fn password_policy_public_and_admin() {
     Mock::given(method("PUT"))
         .and(path("/admin/password-policy"))
         .and(header("Authorization", "Bearer t"))
-        .and(body_json(json!({ "minLength": 12, "requireDigit": true })))
+        .and(body_json(
+            json!({ "minLength": 12, "requireDigit": true, "allowedSpecialCharacters": "!@#" }),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "policy": { "minLength": 12, "requireDigit": true }, "configured": true
         })))
@@ -249,6 +251,7 @@ async fn password_policy_public_and_admin() {
     let set = PasswordPolicy {
         min_length: Some(12),
         require_digit: Some(true),
+        allowed_special_characters: Some("!@#".into()),
         ..Default::default()
     };
     let r = client.set_password_policy("t", &set).await.unwrap();
