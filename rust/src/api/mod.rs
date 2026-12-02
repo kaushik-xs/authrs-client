@@ -8,6 +8,7 @@ mod kv;
 mod mfa;
 mod oauth;
 mod packages;
+mod password_policy;
 mod permissions;
 mod platform;
 mod roles;

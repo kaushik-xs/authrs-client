@@ -72,6 +72,38 @@ match client.list_tenants(&token).await {
 
 `err.status()` and `err.body()` are also available as accessors.
 
+When a new password fails the tenant's password policy, `err.password_violations()` lists every
+failed rule (`code` + `message`); it is empty for any other error:
+
+```rust
+if let Err(e) = client.reset_password(&token, &pw, &pw).await {
+    for v in e.password_violations() {
+        eprintln!("{}: {}", v.code, v.message); // e.g. "password_too_short: …"
+    }
+}
+```
+
+## Password policy
+
+```rust
+use authrs_client::PasswordPolicy;
+
+// Public: show the rules on signup / reset screens.
+let policy = client.get_password_policy().await?;
+
+// Admin: `None` fields take the server defaults.
+client
+    .set_password_policy(&admin_token, &PasswordPolicy {
+        min_length: Some(12),
+        require_uppercase: Some(true),
+        require_digit: Some(true),
+        ..Default::default()
+    })
+    .await?;
+let current = client.get_admin_password_policy(&admin_token).await?; // { policy, configured }
+client.delete_password_policy(&admin_token).await?; // back to the server default
+```
+
 ## Mapping from the TypeScript client
 
 - Method names are snake_case: `loginEmailPassword` → `login_email_password`, `loginWhatsAppOtpRequest` → `login_whatsapp_otp_request`.

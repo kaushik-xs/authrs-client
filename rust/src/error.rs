@@ -1,5 +1,7 @@
 use serde_json::Value;
 
+use crate::types::PasswordPolicyViolation;
+
 /// Errors returned by [`AuthrsClient`](crate::AuthrsClient) methods.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -42,6 +44,15 @@ impl Error {
             Error::Api { body, .. } => Some(body),
             _ => None,
         }
+    }
+
+    /// Failed password rules, when the server rejected a new password against the tenant's
+    /// password policy (400 with a `violations` array). Empty for any other error.
+    pub fn password_violations(&self) -> Vec<PasswordPolicyViolation> {
+        self.body()
+            .and_then(|b| b.get("violations"))
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default()
     }
 }
 

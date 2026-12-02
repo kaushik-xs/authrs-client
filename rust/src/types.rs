@@ -444,6 +444,71 @@ pub struct KvEntry {
 }
 
 // ---------------------------------------------------------------------------
+// Password policy
+// ---------------------------------------------------------------------------
+
+/// A tenant's password policy. Every field is optional: when setting a policy, omitted fields
+/// take the server defaults (`min_length` 8, `max_length` 128, `block_common_passwords` and
+/// `enforce_on_login` on, everything else off). Policies returned by the server have every
+/// field filled in except `min_character_classes` and `max_age_days`, which are omitted when unset.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasswordPolicy {
+    /// Minimum length in characters (not bytes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_length: Option<u32>,
+    /// Maximum length in characters (server cap: 1024).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_uppercase: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_lowercase: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_digit: Option<bool>,
+    /// Any character that is not a letter or digit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_special: Option<bool>,
+    /// At least N (1–4) of: uppercase, lowercase, digit, special.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_character_classes: Option<u8>,
+    /// Reject passwords containing the email local part, username, or name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disallow_user_info: Option<bool>,
+    /// Reject passwords on the server's common-password list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_common_passwords: Option<bool>,
+    /// With a stored policy, a correct but non-compliant password at login returns
+    /// [`LoginResult::PasswordChangeRequired`] instead of a session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enforce_on_login: Option<bool>,
+    /// Reserved: stored but not enforced yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_age_days: Option<u32>,
+}
+
+/// Returned by the admin password-policy methods. `configured` is false when the tenant has no
+/// stored policy and the server's built-in default applies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasswordPolicyResponse {
+    pub policy: PasswordPolicy,
+    #[serde(default)]
+    pub configured: bool,
+}
+
+/// One failed password rule, from the `violations` array of a 400 response.
+///
+/// Known codes: `password_too_short`, `password_too_long`, `missing_uppercase`,
+/// `missing_lowercase`, `missing_digit`, `missing_special`, `insufficient_character_classes`,
+/// `common_password`, `contains_user_info`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PasswordPolicyViolation {
+    pub code: String,
+    pub message: String,
+}
+
+// ---------------------------------------------------------------------------
 // Admin params
 // ---------------------------------------------------------------------------
 

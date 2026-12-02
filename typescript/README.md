@@ -86,6 +86,20 @@ try {
 }
 ```
 
+When a new password fails the tenant's password policy (signup, reset, change, forced change,
+admin create/reset), the 400 lists every failed rule. Read them with `err.passwordViolations`:
+
+```ts
+try {
+  await client.resetPassword(token, pw, pw);
+} catch (err) {
+  if (err instanceof AuthrsError && err.passwordViolations.length) {
+    // [{ code: "password_too_short", message: "Password must be at least 12 characters" }, …]
+    showErrors(err.passwordViolations.map((v) => v.message));
+  }
+}
+```
+
 ---
 
 ## Types
@@ -489,6 +503,16 @@ Resets the (global) password using the token from the reset email.
 
 ```ts
 await client.resetPassword("reset-token-from-email", "newPass!", "newPass!");
+```
+
+#### `getPasswordPolicy()`
+
+The current tenant's effective password policy (stored, or the server default). No auth token
+needed, so signup / reset / change-password screens can show the rules before the user submits.
+
+```ts
+const policy = await client.getPasswordPolicy();
+// { minLength: 8, maxLength: 128, requireUppercase: false, …, blockCommonPasswords: true }
 ```
 
 ---
@@ -1155,6 +1179,39 @@ an allowed builder role — other callers receive a `403` (`AuthrsError`). The c
 const { tenants } = await client.listTenants("builder-session-token");
 // tenants: [{ id, name, status, createdAt }, ...]
 ```
+
+---
+
+### Admin — Password Policy
+
+Per-tenant password rules. Omitted fields take the server defaults (`minLength` 8,
+`maxLength` 128, `blockCommonPasswords` and `enforceOnLogin` on). With `enforceOnLogin`, a user
+whose current password does not meet a stored policy gets `passwordChangeRequired` at login.
+
+#### `getAdminPasswordPolicy(token)`
+
+```ts
+const { policy, configured } = await client.getAdminPasswordPolicy("admin-token");
+// configured === false → no stored policy; the server default applies
+```
+
+#### `setPasswordPolicy(token, policy)`
+
+Replaces the policy. Throws `AuthrsError` (400) for contradictory settings such as
+`minLength > maxLength`.
+
+```ts
+await client.setPasswordPolicy("admin-token", {
+  minLength: 12,
+  requireUppercase: true,
+  requireDigit: true,
+  disallowUserInfo: true,
+});
+```
+
+#### `deletePasswordPolicy(token)`
+
+Removes the stored policy, reverting to the server default.
 
 ---
 

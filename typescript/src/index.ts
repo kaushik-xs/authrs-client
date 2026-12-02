@@ -326,6 +326,59 @@ export interface AuthrsUpdateGroupParams {
   description?: string | null;
 }
 
+/**
+ * A tenant's password policy. Every field is optional: when setting a policy, omitted fields
+ * take the server defaults (`minLength` 8, `maxLength` 128, `blockCommonPasswords` and
+ * `enforceOnLogin` on, everything else off). Policies returned by the server have every field
+ * filled in except `minCharacterClasses` and `maxAgeDays`, which are omitted when unset.
+ */
+export interface AuthrsPasswordPolicy {
+  /** Minimum length in characters (not bytes). */
+  minLength?: number;
+  /** Maximum length in characters (server cap: 1024). */
+  maxLength?: number;
+  requireUppercase?: boolean;
+  requireLowercase?: boolean;
+  requireDigit?: boolean;
+  /** Any character that is not a letter or digit. */
+  requireSpecial?: boolean;
+  /** At least N (1–4) of: uppercase, lowercase, digit, special. */
+  minCharacterClasses?: number;
+  /** Reject passwords containing the email local part, username, or name. */
+  disallowUserInfo?: boolean;
+  /** Reject passwords on the server's common-password list. */
+  blockCommonPasswords?: boolean;
+  /** With a stored policy, a correct but non-compliant password at login returns
+   *  `passwordChangeRequired` instead of a session. */
+  enforceOnLogin?: boolean;
+  /** Reserved: stored but not enforced yet. */
+  maxAgeDays?: number;
+}
+
+/** Admin password-policy response. `configured` is false when the server default applies. */
+export interface AuthrsPasswordPolicyResponse {
+  policy: AuthrsPasswordPolicy;
+  configured: boolean;
+}
+
+export type AuthrsPasswordViolationCode =
+  | "password_too_short"
+  | "password_too_long"
+  | "missing_uppercase"
+  | "missing_lowercase"
+  | "missing_digit"
+  | "missing_special"
+  | "insufficient_character_classes"
+  | "common_password"
+  | "contains_user_info";
+
+/** One failed password rule, from the `violations` array of a 400 response. */
+export interface AuthrsPasswordViolation {
+  // `string & {}` keeps autocomplete for known codes while accepting future ones.
+  code: AuthrsPasswordViolationCode | (string & {});
+  message: string;
+}
+
 // ---------------------------------------------------------------------------
 // Error
 // ---------------------------------------------------------------------------
@@ -338,6 +391,15 @@ export class AuthrsError extends Error {
   ) {
     super(message);
     this.name = "AuthrsError";
+  }
+
+  /**
+   * Failed password rules, when the server rejected a new password against the tenant's
+   * password policy (400 with a `violations` array). Empty for any other error.
+   */
+  get passwordViolations(): AuthrsPasswordViolation[] {
+    const v = (this.body as { violations?: unknown } | null)?.violations;
+    return Array.isArray(v) ? (v as AuthrsPasswordViolation[]) : [];
   }
 }
 
@@ -520,6 +582,14 @@ export class AuthrsClient {
   forgotPassword(email: string) { return this.request<unknown>("POST", "/forgot-password", { body: { email } }); }
   resetPassword(token: string, newPassword: string, retypePassword: string) {
     return this.request<unknown>("POST", "/reset-password", { body: { token, newPassword, retypePassword } });
+  }
+
+  // Password policy
+  /** The current tenant's effective password policy (stored, or the server default). Public —
+   *  no auth token — so signup / reset / change-password screens can show the rules up front. */
+  async getPasswordPolicy() {
+    const res = await this.request<{ policy: AuthrsPasswordPolicy }>("GET", "/password-policy");
+    return res.policy;
   }
 
   // Availability checks (auth token required). Email and mobile are checked GLOBALLY
@@ -722,6 +792,21 @@ export class AuthrsClient {
       "/admin/packages/actions",
       { token },
     );
+  }
+
+  // Admin — Password policy
+  /** The tenant's password policy, and whether it is explicitly configured. */
+  getAdminPasswordPolicy(token: string) {
+    return this.request<AuthrsPasswordPolicyResponse>("GET", "/admin/password-policy", { token });
+  }
+  /** Replace the tenant's password policy. Omitted fields take server defaults; the server
+   *  answers 400 for contradictory settings (e.g. `minLength > maxLength`). */
+  setPasswordPolicy(token: string, policy: AuthrsPasswordPolicy) {
+    return this.request<AuthrsPasswordPolicyResponse>("PUT", "/admin/password-policy", { token, body: policy });
+  }
+  /** Remove the tenant's stored policy, reverting to the server default. */
+  deletePasswordPolicy(token: string) {
+    return this.request<AuthrsPasswordPolicyResponse>("DELETE", "/admin/password-policy", { token });
   }
 
   // Admin — KV Store

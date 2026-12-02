@@ -209,3 +209,90 @@ async fn api_errors_carry_status_and_body() {
     assert_eq!(err.body(), Some(&json!({ "error": "forbidden" })));
     assert_eq!(err.to_string(), "Authrs GET /tenants → 403");
 }
+
+#[tokio::test]
+async fn password_policy_public_and_admin() {
+    use authrs_client::PasswordPolicy;
+    let (server, client) = setup().await;
+    Mock::given(method("GET"))
+        .and(path("/password-policy"))
+        .and(header("X-Tenant-ID", "acme"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "policy": { "minLength": 8, "maxLength": 128, "requireUppercase": false,
+                        "blockCommonPasswords": true, "enforceOnLogin": true }
+        })))
+        .mount(&server)
+        .await;
+    // Only the fields that were set go on the wire.
+    Mock::given(method("PUT"))
+        .and(path("/admin/password-policy"))
+        .and(header("Authorization", "Bearer t"))
+        .and(body_json(json!({ "minLength": 12, "requireDigit": true })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "policy": { "minLength": 12, "requireDigit": true }, "configured": true
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/admin/password-policy"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "policy": { "minLength": 8 }, "configured": false
+        })))
+        .mount(&server)
+        .await;
+
+    let p = client.get_password_policy().await.unwrap();
+    assert_eq!(p.min_length, Some(8));
+    assert_eq!(p.block_common_passwords, Some(true));
+
+    let set = PasswordPolicy {
+        min_length: Some(12),
+        require_digit: Some(true),
+        ..Default::default()
+    };
+    let r = client.set_password_policy("t", &set).await.unwrap();
+    assert!(r.configured);
+    assert_eq!(r.policy.min_length, Some(12));
+
+    let r = client.delete_password_policy("t").await.unwrap();
+    assert!(!r.configured);
+}
+
+#[tokio::test]
+async fn password_violations_are_exposed_on_error() {
+    let (server, client) = setup().await;
+    Mock::given(path("/reset-password"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "error": "bad_request",
+            "message": "Bad request: Password must be at least 12 characters; Password is too common",
+            "violations": [
+                { "code": "password_too_short", "message": "Password must be at least 12 characters" },
+                { "code": "common_password", "message": "Password is too common" }
+            ]
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(path("/forgot-password"))
+        .respond_with(
+            ResponseTemplate::new(400)
+                .set_body_json(json!({ "error": "bad_request", "message": "x" })),
+        )
+        .mount(&server)
+        .await;
+
+    let err = client
+        .reset_password("tok", "password", "password")
+        .await
+        .unwrap_err();
+    assert_eq!(err.status(), Some(400));
+    let codes: Vec<_> = err
+        .password_violations()
+        .into_iter()
+        .map(|v| v.code)
+        .collect();
+    assert_eq!(codes, ["password_too_short", "common_password"]);
+
+    let err = client.forgot_password("a@b.com").await.unwrap_err();
+    assert!(err.password_violations().is_empty());
+}
