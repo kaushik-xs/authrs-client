@@ -1,8 +1,8 @@
 name: Release
 
-# Push a tag `vX.Y.Z` to release. The version is taken from the tag and stamped into
-# typescript/package.json and rust/Cargo.toml at publish time, so the TypeScript SDK (npm) and
-# the Rust SDK (crates.io) always ship as exactly `X.Y.Z`. A GitHub release is created for the tag.
+# Push a tag `vX.Y.Z` to release the Rust SDK. The version is taken from the tag and stamped
+# into rust/Cargo.toml at publish time, so crates.io ships exactly `X.Y.Z`. A GitHub release is
+# created for the tag. (The TypeScript SDK in typescript/ is no longer built or published.)
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 
@@ -40,42 +40,6 @@ jobs:
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-  publish-npm:
-    name: Publish to npm
-    needs: version
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: typescript
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          registry-url: "https://registry.npmjs.org"
-          scope: "@kaushik91"
-
-      - run: npm ci
-
-      - name: Set version from tag
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
-
-      - run: npm run build
-      - run: npm run typecheck
-
-      - name: Publish
-        run: |
-          if npm view "@kaushik91/authrs-client@${VERSION}" version >/dev/null 2>&1; then
-            echo "@kaushik91/authrs-client@${VERSION} is already on npm — skipping"
-          else
-            npm publish
-          fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
   publish-crate:
     name: Publish to crates.io
     needs: version
@@ -110,7 +74,7 @@ jobs:
 
   github-release:
     name: GitHub release
-    needs: [version, publish-npm, publish-crate]
+    needs: [version, publish-crate]
     runs-on: ubuntu-latest
     permissions:
       contents: write
