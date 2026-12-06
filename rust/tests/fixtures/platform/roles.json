@@ -1,0 +1,39 @@
+{
+  "roles": [
+    {
+      "id": "07ce611b-7d96-4aab-8426-dcc74e65b895",
+      "uid": "platform_admin",
+      "name": "Platform Admin",
+      "platformPermissions": [
+        "tenants:read",
+        "tenants:create",
+        "tenants:write",
+        "platform_users:read",
+        "platform_users:write",
+        "audit:read"
+      ],
+      "tenantAdminScope": "write",
+      "maxEnterMinutes": 60
+    },
+    {
+      "id": "666a226b-9331-4065-a5f7-dabb468825a5",
+      "uid": "platform_support",
+      "name": "Platform Support",
+      "platformPermissions": [
+        "tenants:read"
+      ],
+      "tenantAdminScope": "write",
+      "maxEnterMinutes": 60
+    },
+    {
+      "id": "c67222ae-520e-4be7-9070-ea46dc4eb5f7",
+      "uid": "platform_viewer",
+      "name": "Platform Viewer",
+      "platformPermissions": [
+        "tenants:read"
+      ],
+      "tenantAdminScope": "read",
+      "maxEnterMinutes": 60
+    }
+  ]
+}

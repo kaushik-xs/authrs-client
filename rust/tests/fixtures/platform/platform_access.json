@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "0b97629f-f3ac-4f61-81ed-4ca9fc25b4e2",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": "acme",
+      "event": "enter",
+      "reason": "Ticket #42",
+      "detail": {
+        "expiresAt": "2026-12-06T12:20:48.517677+00:00",
+        "viaAssignment": false,
+        "tenantRoleUids": [
+          "super_admin"
+        ],
+        "droppedRoleUids": []
+      },
+      "createdAt": "2026-12-06T11:20:48.518507Z"
+    }
+  ]
+}

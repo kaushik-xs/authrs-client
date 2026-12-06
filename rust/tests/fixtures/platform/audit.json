@@ -1,0 +1,85 @@
+{
+  "entries": [
+    {
+      "id": "0b97629f-f3ac-4f61-81ed-4ca9fc25b4e2",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": "acme",
+      "event": "enter",
+      "reason": "Ticket #42",
+      "detail": {
+        "expiresAt": "2026-12-06T12:20:48.517677+00:00",
+        "viaAssignment": false,
+        "tenantRoleUids": [
+          "super_admin"
+        ],
+        "droppedRoleUids": []
+      },
+      "createdAt": "2026-12-06T11:20:48.518507Z"
+    },
+    {
+      "id": "ba893c6d-b4a6-4716-8d1f-690128d751ea",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": "new_co",
+      "event": "tenant_update",
+      "reason": null,
+      "detail": {
+        "name": null,
+        "status": "suspended"
+      },
+      "createdAt": "2026-12-06T11:20:48.509202Z"
+    },
+    {
+      "id": "6f65c608-e2dc-4561-a543-71ee12bc988c",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": "new_co",
+      "event": "tenant_create",
+      "reason": null,
+      "detail": {
+        "name": "New Co"
+      },
+      "createdAt": "2026-12-06T11:20:48.505863Z"
+    },
+    {
+      "id": "03e187c0-050b-45c6-8f56-a7db95361b43",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": "acme",
+      "event": "assignment_set",
+      "reason": null,
+      "detail": {
+        "expiresAt": "2030-01-01T00:00:00+00:00",
+        "platformUserId": "2cfc9727-f4a3-43d4-af2b-0716cf925e5b",
+        "tenantRoleUids": [
+          "super_admin"
+        ]
+      },
+      "createdAt": "2026-12-06T11:20:48.498834Z"
+    },
+    {
+      "id": "af9516e8-41f8-43e3-a714-66c822a6ec84",
+      "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "tenantId": null,
+      "event": "platform_role_revoke",
+      "reason": null,
+      "detail": {
+        "role": "platform_viewer",
+        "platformUserId": "2cfc9727-f4a3-43d4-af2b-0716cf925e5b"
+      },
+      "createdAt": "2026-12-06T11:20:48.488584Z"
+    }
+  ]
+}

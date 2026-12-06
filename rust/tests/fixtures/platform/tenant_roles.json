@@ -1,0 +1,9 @@
+{
+  "roles": [
+    {
+      "id": "e24c5c05-5df5-4809-b902-c5658bf81997",
+      "name": "Super Admin",
+      "uid": "super_admin"
+    }
+  ]
+}

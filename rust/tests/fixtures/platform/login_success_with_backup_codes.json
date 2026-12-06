@@ -1,0 +1,16 @@
+{
+  "sessionToken": "tok_sessionToken",
+  "expiresAt": "2026-12-06T15:20:47.744536+00:00",
+  "backupCodes": [
+    "code0000abcd",
+    "code0001abcd",
+    "code0002abcd",
+    "code0003abcd",
+    "code0004abcd",
+    "code0005abcd",
+    "code0006abcd",
+    "code0007abcd",
+    "code0008abcd",
+    "code0009abcd"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "userId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+  "identityId": "c152f20e-0605-4849-b168-eabd2e6cf5d9",
+  "roles": [
+    "super_admin"
+  ],
+  "permissions": [],
+  "expiresAt": "2026-12-06T12:20:48.517677+00:00",
+  "actorType": "platform",
+  "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+  "enteredReason": "Ticket #42",
+  "user": {
+    "id": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+    "identityId": "c152f20e-0605-4849-b168-eabd2e6cf5d9",
+    "tenantId": "acme",
+    "email": "root@example.com",
+    "firstName": "Platform",
+    "lastName": "Admin",
+    "status": "active",
+    "actorType": "platform"
+  }
+}

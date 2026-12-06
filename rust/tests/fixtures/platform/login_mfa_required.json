@@ -1,0 +1,4 @@
+{
+  "mfaRequired": true,
+  "challengeToken": "tok_challengeToken"
+}

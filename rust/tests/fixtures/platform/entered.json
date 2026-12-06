@@ -1,0 +1,10 @@
+{
+  "sessionToken": "tok_sessionToken",
+  "expiresAt": "2026-12-06T12:20:48.517677+00:00",
+  "tenantId": "acme",
+  "roles": [
+    "super_admin"
+  ],
+  "permissions": [],
+  "droppedRoleUids": []
+}

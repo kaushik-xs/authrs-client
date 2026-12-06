@@ -1,0 +1,34 @@
+{
+  "users": [
+    {
+      "id": "2cfc9727-f4a3-43d4-af2b-0716cf925e5b",
+      "identityId": "76100d5c-c5fe-4eca-b693-57dae7248e67",
+      "status": "active",
+      "accessAllTenants": false,
+      "createdBy": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "createdAt": "2026-12-06T11:20:48.474734Z",
+      "email": "ops@example.com",
+      "firstName": "Ops",
+      "lastName": null,
+      "mfaEnabled": false,
+      "roles": [
+        "platform_support"
+      ]
+    },
+    {
+      "id": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+      "identityId": "c152f20e-0605-4849-b168-eabd2e6cf5d9",
+      "status": "active",
+      "accessAllTenants": true,
+      "createdBy": null,
+      "createdAt": "2026-12-06T11:20:18.781990Z",
+      "email": "root@example.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "mfaEnabled": true,
+      "roles": [
+        "platform_admin"
+      ]
+    }
+  ]
+}

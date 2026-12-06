@@ -1,0 +1,16 @@
+{
+  "tenants": [
+    {
+      "id": "acme",
+      "name": "Acme",
+      "status": "active",
+      "assignment": null
+    },
+    {
+      "id": "new_co",
+      "name": "New Co",
+      "status": "suspended",
+      "assignment": null
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "platformUserId": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+  "identityId": "c152f20e-0605-4849-b168-eabd2e6cf5d9",
+  "email": "root@example.com",
+  "firstName": "Platform",
+  "lastName": "Admin",
+  "mfaEnabled": true,
+  "status": "active",
+  "accessAllTenants": true,
+  "roles": [
+    "platform_admin"
+  ],
+  "platformPermissions": [
+    "audit:read",
+    "platform_users:read",
+    "platform_users:write",
+    "tenants:create",
+    "tenants:read",
+    "tenants:write"
+  ],
+  "tenantAdminScope": "write",
+  "maxEnterMinutes": 60,
+  "expiresAt": "2026-12-06T15:20:47.744536+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "platformUserId": "2cfc9727-f4a3-43d4-af2b-0716cf925e5b",
+  "tenantId": "acme",
+  "tenantRoleUids": [
+    "super_admin"
+  ],
+  "expiresAt": "2030-01-01T00:00:00+00:00",
+  "assignedBy": "dfed1a2f-84fd-40ec-8140-9178a6036807",
+  "updatedAt": "2026-12-06T11:20:48.498151+00:00"
+}

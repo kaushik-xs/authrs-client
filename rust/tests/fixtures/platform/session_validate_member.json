@@ -1,0 +1,10 @@
+{
+  "tenantId": "acme",
+  "userId": "d1fa6845-74b3-4dde-88c6-623332a23fd0",
+  "identityId": "9d084284-0663-498d-84b8-d4e16b71e018",
+  "roles": [],
+  "permissions": [],
+  "expiresAt": "2026-12-06T12:20:49.256759+00:00",
+  "actorType": "user",
+  "platformUserId": null
+}

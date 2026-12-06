@@ -247,6 +247,20 @@ pub struct SessionInfo {
     pub roles: Vec<String>,
     pub permissions: Vec<String>,
     pub expires_at: String,
+    /// `"user"` for a tenant member, `"platform"` for a platform user's entered session.
+    /// `None` from servers that predate platform users.
+    #[serde(default)]
+    pub actor_type: Option<String>,
+    /// The platform user behind an entered session (`actor_type == "platform"`).
+    #[serde(default)]
+    pub platform_user_id: Option<String>,
+}
+
+impl SessionInfo {
+    /// Whether this is a platform user's entered session rather than a member's.
+    pub fn is_platform_actor(&self) -> bool {
+        self.actor_type.as_deref() == Some("platform")
+    }
 }
 
 /// Current-session info returned by `GET /session/me`.
@@ -259,6 +273,14 @@ pub struct Me {
     pub permissions: Vec<String>,
     pub expires_at: String,
     pub user: User,
+    /// `"user"` or `"platform"` (see [`SessionInfo::actor_type`]).
+    #[serde(default)]
+    pub actor_type: Option<String>,
+    #[serde(default)]
+    pub platform_user_id: Option<String>,
+    /// The reason a platform user gave when entering this tenant.
+    #[serde(default)]
+    pub entered_reason: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -570,4 +592,241 @@ pub struct UpdateGroupParams {
 #[serde(rename_all = "camelCase")]
 pub struct HealthStatus {
     pub status: String,
+}
+
+// ---------------------------------------------------------------------------
+// Platform users (operators above tenants)
+// ---------------------------------------------------------------------------
+
+/// A successful platform login: a platform-level session (valid only on `/platform/*`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformSession {
+    pub session_token: String,
+    /// Session expiry (RFC 3339).
+    pub expires_at: String,
+    /// Present right after first-login MFA enrolment. Show them once — not retrievable later.
+    #[serde(default)]
+    pub backup_codes: Option<Vec<String>>,
+}
+
+/// The password must be changed before continuing; pass `challenge_token` to
+/// [`platform_change_password`](crate::AuthrsClient::platform_change_password).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformPasswordChangeRequired {
+    pub password_change_required: bool,
+    pub challenge_token: String,
+}
+
+/// MFA is not set up yet (it is mandatory for platform users): enrol with
+/// [`platform_begin_mfa_enrollment`](crate::AuthrsClient::platform_begin_mfa_enrollment) then
+/// [`platform_confirm_mfa_enrollment`](crate::AuthrsClient::platform_confirm_mfa_enrollment).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformMfaEnrollmentRequired {
+    pub mfa_enrollment_required: bool,
+    pub challenge_token: String,
+}
+
+/// Enter a TOTP or backup code with [`platform_verify_mfa`](crate::AuthrsClient::platform_verify_mfa).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformMfaRequired {
+    pub mfa_required: bool,
+    pub challenge_token: String,
+}
+
+/// What a platform login step returns: a session, or the next step and its challenge token.
+/// A challenge is short-lived (10 minutes), single-use, and allows 5 wrong codes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PlatformLoginStep {
+    Success(PlatformSession),
+    PasswordChangeRequired(PlatformPasswordChangeRequired),
+    MfaEnrollmentRequired(PlatformMfaEnrollmentRequired),
+    MfaRequired(PlatformMfaRequired),
+}
+
+impl PlatformLoginStep {
+    /// The session, when the login is complete.
+    pub fn session(&self) -> Option<&PlatformSession> {
+        match self {
+            PlatformLoginStep::Success(s) => Some(s),
+            _ => None,
+        }
+    }
+    /// The challenge token for the next step, when the login isn't complete yet.
+    pub fn challenge_token(&self) -> Option<&str> {
+        match self {
+            PlatformLoginStep::Success(_) => None,
+            PlatformLoginStep::PasswordChangeRequired(c) => Some(&c.challenge_token),
+            PlatformLoginStep::MfaEnrollmentRequired(c) => Some(&c.challenge_token),
+            PlatformLoginStep::MfaRequired(c) => Some(&c.challenge_token),
+        }
+    }
+}
+
+/// Returned by `platform_me`. Permissions are re-read by the server on every request.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformMe {
+    pub platform_user_id: String,
+    pub identity_id: String,
+    pub email: Option<String>,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub mfa_enabled: bool,
+    pub status: String,
+    pub access_all_tenants: bool,
+    /// Platform role uids, e.g. `platform_admin`.
+    pub roles: Vec<String>,
+    /// e.g. `tenants:read`, `platform_users:write`, `audit:read`.
+    pub platform_permissions: Vec<String>,
+    /// How much of `/admin/*` the user may use in tenants it enters: `none`, `read`, `write`.
+    pub tenant_admin_scope: String,
+    pub max_enter_minutes: i32,
+    pub expires_at: String,
+}
+
+/// The assignment through which a platform user reaches a tenant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssignmentSummary {
+    /// The tenant's OWN role uids the user gets when entering.
+    pub tenant_role_uids: Vec<String>,
+    pub expires_at: Option<String>,
+}
+
+/// A tenant a platform user can reach.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachableTenant {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    /// `None` when reachable only through access to all tenants (roles are then chosen on entry).
+    pub assignment: Option<AssignmentSummary>,
+}
+
+/// A tenant session entered by a platform user (via `enter_tenant`). Works on tenant routes
+/// like a member's session, never on `/platform/*`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnteredSession {
+    pub session_token: String,
+    pub expires_at: String,
+    pub tenant_id: String,
+    /// Effective tenant role uids (assigned roles plus their ancestors).
+    pub roles: Vec<String>,
+    pub permissions: Vec<String>,
+    /// Assigned role uids that no longer exist in the tenant (dropped).
+    #[serde(default)]
+    pub dropped_role_uids: Vec<String>,
+}
+
+/// A platform user, as listed by the management API.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformUser {
+    pub id: String,
+    pub identity_id: String,
+    pub status: String,
+    pub access_all_tenants: bool,
+    pub created_by: Option<String>,
+    pub created_at: String,
+    pub email: Option<String>,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub mfa_enabled: bool,
+    pub roles: Vec<String>,
+}
+
+/// Input for `create_platform_user`. Always creates a NEW account; the temporary password
+/// must be changed at first login, where MFA is also enrolled.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatePlatformUserParams {
+    pub email: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_name: Option<String>,
+    pub temporary_password: String,
+    /// Platform role uids. You can only grant roles whose rights are within your own.
+    pub roles: Vec<String>,
+    /// Only users with access to all tenants can grant it.
+    pub access_all_tenants: bool,
+}
+
+/// Platform user status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PlatformUserStatus {
+    Active,
+    Suspended,
+}
+
+/// Input for `update_platform_user`. Everything is validated before anything is changed.
+/// Suspending, or removing access to all tenants, ends the user's sessions at once.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdatePlatformUserParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<PlatformUserStatus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub access_all_tenants: Option<bool>,
+}
+
+/// A platform role.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformRole {
+    pub id: String,
+    pub uid: String,
+    pub name: String,
+    pub platform_permissions: Vec<String>,
+    /// `none`, `read` or `write`.
+    pub tenant_admin_scope: String,
+    pub max_enter_minutes: i32,
+}
+
+/// A platform user's assignment to a tenant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TenantAssignment {
+    pub platform_user_id: String,
+    pub tenant_id: String,
+    pub tenant_role_uids: Vec<String>,
+    pub expires_at: Option<String>,
+    pub assigned_by: Option<String>,
+    pub updated_at: String,
+}
+
+/// One platform access log row (`enter`, `exit`, `login`, `admin_call`, `assignment_set`, …).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformAccessEntry {
+    pub id: String,
+    pub platform_user_id: String,
+    pub email: Option<String>,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub tenant_id: Option<String>,
+    pub event: String,
+    pub reason: Option<String>,
+    pub detail: Option<Value>,
+    pub created_at: String,
+}
+
+/// Filters for `platform_audit` and `platform_access`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccessLogQuery {
+    /// Only for `platform_audit` (the tenant-side `platform_access` is always this tenant).
+    pub tenant_id: Option<String>,
+    pub platform_user_id: Option<String>,
+    pub event: Option<String>,
+    /// Page size (server default 50, max 200).
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
 }
