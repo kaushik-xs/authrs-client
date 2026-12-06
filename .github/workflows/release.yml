@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag `vX.Y.Z` to release the Rust SDK. The version is taken from the tag and stamped
 # into rust/Cargo.toml at publish time, so crates.io ships exactly `X.Y.Z`. A GitHub release is
-# created for the tag. (The TypeScript SDK in typescript/ is no longer built or published.)
+# created for the tag.
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 

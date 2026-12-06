@@ -1,7 +1,7 @@
 //! Typed async Rust client for the Authrs multi-tenant authentication service.
 //!
-//! Mirrors the TypeScript client (`@kaushik91/authrs-client`) method-for-method, with
-//! snake_case names (`loginEmailPassword` → [`AuthrsClient::login_email_password`]).
+//! One method per Authrs endpoint (e.g. [`AuthrsClient::login_email_password`]). See the
+//! crate's `docs/guide.md` for per-endpoint behaviour and common flows.
 //!
 //! Configuration (env vars or [`AuthrsConfig`]):
 //!

@@ -2,7 +2,7 @@
 
 Typed async Rust client for the [Authrs](https://github.com/kaushik-xs/authrs-client) multi-tenant authentication service.
 
-It mirrors the TypeScript client [`@kaushik91/authrs-client`](https://www.npmjs.com/package/@kaushik91/authrs-client) method-for-method, and both are released together under the same version number.
+Per-endpoint behaviour (tenant scoping, SSO, MFA, RSQL filters, permission documents) and common flows are in the [guide](docs/guide.md).
 
 ## Installation
 
@@ -54,7 +54,7 @@ async fn main() -> authrs_client::Result<()> {
 | `tenant_id`   | `AUTHRS_TENANT_ID` | `""` (no `X-Tenant-ID`) |
 | `http_client` | —                  | `reqwest::Client::default()` |
 
-`AuthrsClient::from_env()` builds a client purely from the environment. The client is cheap to `clone()` — clones share one connection pool, so keep one per process instead of the TS `getAuthrsClient()` singleton.
+`AuthrsClient::from_env()` builds a client purely from the environment. The client is cheap to `clone()` — clones share one connection pool, so keep one per process.
 
 ## Error Handling
 
@@ -148,16 +148,8 @@ let audit = client.platform_audit(&platform_token, &AccessLogQuery::default()).a
   `platform_user_id`; both are `None` from servers that predate platform users.
 - `list_tenants` is the legacy builder route; platform users use `platform_tenants`.
 
-These methods are Rust-only: the TypeScript client has not been updated.
+## More
 
-## Mapping from the TypeScript client
-
-- Method names are snake_case: `loginEmailPassword` → `login_email_password`, `loginWhatsAppOtpRequest` → `login_whatsapp_otp_request`.
-- Types drop the `Authrs` prefix: `AuthrsUser` → `User`, `AuthrsLoginResult` → `LoginResult` (an enum — `match` on it instead of `isLoginSuccess`/`isMfaRequired`/`isPasswordChangeRequired`, or use the `is_*` helpers).
-- Optional trailing arguments become `Option<_>` (`create_role(token, name, None)`); options objects become structs with `Default` (`ListQuery`, `SignupOptions`, `CreateUserParams`, …).
-- `listUsers(token, { includeArchived, ...query })` → `list_users(token, &query, include_archived)`.
-- Single-field list wrappers are unwrapped: `listRoles` returns `{ roles }` in TS and `Vec<Role>` here; availability checks return `bool`.
-- `UpdateGroupParams.description` is `Option<Option<String>>`: `None` leaves it unchanged, `Some(None)` clears it.
-- Endpoints the TS client types as `unknown` return `serde_json::Value`.
-
-See the [TypeScript README](../typescript/README.md) for per-endpoint behaviour (tenant scoping, SSO, MFA, RSQL filters, permission documents) — it applies unchanged.
+See the [guide](docs/guide.md) for every endpoint's behaviour (which calls send
+`X-Tenant-ID`, which need a session token, return shapes and errors), RSQL list queries,
+permission documents, and the SSO, OTP, MFA and forced-password-change flows.
