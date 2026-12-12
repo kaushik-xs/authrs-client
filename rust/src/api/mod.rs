@@ -2,6 +2,7 @@
 
 mod auth;
 mod availability;
+mod global_roles;
 mod groups;
 mod health;
 mod kv;

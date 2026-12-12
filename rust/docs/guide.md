@@ -833,6 +833,40 @@ client.delete_kv_value(&admin_token, "config", "theme").await?;
 audited "enter tenant" — are covered in the README's
 [Platform users](../README.md#platform-users) section.
 
+**Global roles and permissions** (authrs ≥ 0.1.16) are defined once on the platform and
+visible in every tenant, where they are read-only and come back with `global: true` on `Role`
+and `Permission` (from `list_roles`, `list_role_permissions`, `platform_tenant_roles`). A
+tenant assigns them to users and groups, uses them as parents of its own roles, and may
+attach its own permissions to them (those apply only in that tenant). Global permissions
+attach to global roles and apply everywhere; their principals are `role:<global uid>` or `*`.
+A role uid is unique across global and tenant roles, and global uids are accepted in platform
+assignments and `enter_tenant`, so a new tenant can be entered and staffed before it has any
+roles of its own.
+
+All take a platform token and send no `X-Tenant-ID`; reads need `roles:read`, changes
+`roles:write`:
+
+| Method | Returns |
+|---|---|
+| `list_global_roles(token, &ListQuery)` | `Vec<Role>` |
+| `create_global_role(token, name, parent_role_id: Option<&str>)` | `Role` |
+| `delete_global_role(token, role_id)` | `Value` |
+| `set_global_role_parent(token, role_id, parent_role_id: Option<&str>)` | `Value` |
+| `get_global_role_hierarchy(token, role_id)` | `Vec<RoleAncestor>` |
+| `list_global_role_permissions(token, role_id)` | `Vec<Permission>` |
+| `attach_global_permission(token, role_id, permission_id)` | `Value` |
+| `detach_global_permission(token, role_id, permission_id)` | `Value` |
+| `create_global_permission(token, &CreatePermissionParams)` | `Permission` |
+| `list_global_permissions(token, &ListQuery)` | `Vec<Permission>` |
+| `get_global_permission(token, permission_id)` | `Permission` |
+| `delete_global_permission(token, permission_id)` | `Value` |
+
+```rust
+let operator = client.create_global_role(&platform_token, "Operator", None).await?;
+let admin = client.create_global_role(&platform_token, "Admin", Some(&operator.id)).await?;
+client.enter_tenant(&platform_token, "new_customer", "Set up", Some(&["admin".into()])).await?;
+```
+
 **Legacy builder listing.** `list_tenants(token)` returns every tenant on the server as
 `Vec<Tenant>` (`id`, `name`, `status`, `created_at`). It is restricted to a session in the
 builder tenant that holds an allowed builder role; other callers get a 403. It sends

@@ -183,7 +183,8 @@ impl AuthrsClient {
             .await
     }
 
-    /// The tenant's own roles, for choosing an assignment's `tenant_role_uids`.
+    /// The roles usable in a tenant — its own and the global ones (`Role::global`) — for
+    /// choosing an assignment's `tenant_role_uids`.
     pub async fn platform_tenant_roles(
         &self,
         platform_token: &str,

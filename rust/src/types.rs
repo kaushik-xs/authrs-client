@@ -333,6 +333,10 @@ pub struct Role {
     pub parent_role_id: Option<String>,
     pub tenant_id: Option<String>,
     pub created_at: Option<String>,
+    /// A global role: defined on the platform and shared by every tenant, read-only inside a
+    /// tenant. `false` for a tenant's own roles (and from servers that predate global roles).
+    #[serde(default)]
+    pub global: bool,
 }
 
 /// A single ancestor in a role's hierarchy chain.
@@ -382,6 +386,10 @@ pub struct Permission {
     pub description: Option<String>,
     pub document: Option<PermissionDocument>,
     pub tenant_id: Option<String>,
+    /// A global permission: managed on the platform, applies in every tenant. Inside a tenant
+    /// it is read-only. `false` from servers that predate global permissions.
+    #[serde(default)]
+    pub global: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
